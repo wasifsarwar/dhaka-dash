@@ -35,6 +35,8 @@ jobs:
         run: npm run typecheck
       - name: Lint
         run: npm run lint
+      - name: Test gameplay
+        run: npm test
       - name: Build production bundle
         run: npm run build
       - name: Build GitHub Pages

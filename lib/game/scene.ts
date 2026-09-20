@@ -6,6 +6,7 @@ import {
   snapshot,
   stepRun,
   WORLD,
+  POWERUPS,
   type Direction,
   type RunSnapshot,
 } from './core';
@@ -65,6 +66,7 @@ export function mountGame(
 
   class DashScene extends Phaser.Scene {
     road!: Phaser.GameObjects.Graphics;
+    reverseLights!: Phaser.GameObjects.Graphics;
     aura!: Phaser.GameObjects.Graphics;
     wheels!: Phaser.GameObjects.Graphics;
     impact!: Phaser.GameObjects.Graphics;
@@ -112,6 +114,7 @@ export function mountGame(
         traffic.add('car-silver', 0, 750, 775, 320, 460);
       }
       this.road = this.add.graphics();
+      this.reverseLights = this.add.graphics().setDepth(2);
       this.aura = this.add.graphics().setDepth(2);
       this.impact = this.add.graphics().setDepth(5);
       const labels = ['চায়ের দোকান', 'তাজা ফল', 'সবজি বাজার', 'মুদির দোকান'];
@@ -307,6 +310,7 @@ export function mountGame(
     }
 
     resetObjects() {
+      this.reverseLights.clear();
       for (const spark of this.sparks) spark.sprite.destroy();
       this.sparks = [];
       this.impact.clear();
@@ -445,8 +449,8 @@ export function mountGame(
         }
       }
       for (const [left, duration, radius, color] of [
-        [state.boostLeft, 4, 49, 0xffb64e],
-        [state.shieldLeft, 6, 55, 0x83e0ce],
+        [state.boostLeft, POWERUPS.boostSeconds, 49, 0xffb64e],
+        [state.shieldLeft, POWERUPS.shieldSeconds, 55, 0x83e0ce],
       ]) {
         if (left <= 0) continue;
         this.aura.lineStyle(3, color, 0.95);
@@ -480,6 +484,7 @@ export function mountGame(
           sprite.destroy();
           this.objects.delete(id);
         }
+      this.reverseLights.clear();
       for (const object of state.objects) {
         let sprite = this.objects.get(object.id);
         if (!sprite) {
@@ -509,6 +514,17 @@ export function mountGame(
           }
         }
         sprite.setY(object.y);
+        if (
+          (object.kind === 'car' || object.kind === 'bus') &&
+          (object.reverseSpeed ?? 0) > 0
+        ) {
+          const x = WORLD.lanes[object.lane];
+          const spread = object.kind === 'bus' ? 17 : 12;
+          const rearY = object.y + (object.kind === 'bus' ? 46 : 26);
+          this.reverseLights.fillStyle(0xfff3c9, 0.9);
+          this.reverseLights.fillRect(x - spread - 2, rearY, 4, 2);
+          this.reverseLights.fillRect(x + spread - 2, rearY, 4, 2);
+        }
       }
       for (const event of events) {
         audio.play(event.type === 'powerup' ? event.kind : event.type);

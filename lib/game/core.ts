@@ -15,14 +15,30 @@ export type ObjectKind =
   | 'pedestrian'
   | PowerupKind;
 export const POWERUPS = {
-  boostSeconds: 4,
-  shieldSeconds: 6,
+  boostSeconds: 3,
+  shieldSeconds: 4,
   boostMultiplier: 1.45,
+} as const;
+export const DIFFICULTY = {
+  startSpeed: 260,
+  maxSpeed: 440,
+  rampSeconds: 75,
+  maxReverseSpeed: 120,
+  waveClearanceSeconds: 0.32,
 } as const;
 export type Direction = -1 | 1;
 export function baseSpeed(elapsed: number) {
-  const progress = Math.max(0, Math.min(1, elapsed / 180));
-  return 210 + 230 * progress * progress * (3 - 2 * progress);
+  const progress = Math.max(0, Math.min(1, elapsed / DIFFICULTY.rampSeconds));
+  return (
+    DIFFICULTY.startSpeed +
+    (DIFFICULTY.maxSpeed - DIFFICULTY.startSpeed) *
+      progress *
+      progress *
+      (3 - 2 * progress)
+  );
+}
+export function waveInterval(elapsed: number) {
+  return Math.max(0.8, 1.15 - elapsed * 0.0047);
 }
 export interface RoadObject {
   id: number;
@@ -30,6 +46,7 @@ export interface RoadObject {
   lane: number;
   y: number;
   passed?: boolean;
+  reverseSpeed?: number;
 }
 export interface RunState {
   crashPoint: { x: number; y: number } | null;
@@ -94,10 +111,10 @@ export function createRun(): RunState {
     distance: 0,
     cha: 0,
     score: 0,
-    speed: 210,
+    speed: DIFFICULTY.startSpeed,
     scroll: 0,
     spawnIn: 1,
-    powerupIn: 5,
+    powerupIn: 9,
     nextPowerup: 'jhalmuri',
     boostLeft: 0,
     shieldLeft: 0,
@@ -137,16 +154,52 @@ export function seededRandom(seed: number) {
   };
 }
 
+export function isTraffic(kind: ObjectKind) {
+  return (
+    kind === 'bus' || kind === 'car' || kind === 'barrier' || kind === 'pothole'
+  );
+}
+
+export function approachSpeed(roadSpeed: number, object: RoadObject) {
+  return (
+    roadSpeed +
+    (object.kind === 'car' || object.kind === 'bus'
+      ? (object.reverseSpeed ?? 0)
+      : 0)
+  );
+}
+
+export function canSpawnWave(state: RunState) {
+  const fastestRoad = DIFFICULTY.maxSpeed * POWERUPS.boostMultiplier;
+  for (const roadSpeed of [DIFFICULTY.startSpeed, state.speed, fastestRoad]) {
+    const nextArrival =
+      (WORLD.playerY - (HITBOXES.bus.height + 43) / 2 + 80) /
+      (roadSpeed + DIFFICULTY.maxReverseSpeed);
+    for (const object of state.objects) {
+      if (!isTraffic(object.kind)) continue;
+      const clearsIn =
+        (WORLD.playerY + (HITBOXES[object.kind].height + 43) / 2 - object.y) /
+        approachSpeed(roadSpeed, object);
+      if (clearsIn + DIFFICULTY.waveClearanceSeconds > nextArrival)
+        return false;
+    }
+  }
+  return true;
+}
+
 export function spawnWave(state: RunState, random: () => number) {
+  if (!canSpawnWave(state)) return false;
   const reachable = [0, 1, 2].filter(
     (lane) => Math.abs(lane - state.safeLane) <= 1,
   );
-  state.safeLane = reachable[Math.floor(random() * reachable.length)];
+  const changes = reachable.filter((lane) => lane !== state.safeLane);
+  const choices = random() < 0.7 ? changes : reachable;
+  state.safeLane = choices[Math.floor(random() * choices.length)];
   const blocked = [0, 1, 2].filter((lane) => lane !== state.safeLane);
   if (random() < 0.5) blocked.reverse();
   const count =
-    state.elapsed > 40 &&
-    random() < Math.min(0.48, 0.2 + state.elapsed * 0.0015)
+    state.elapsed > 8 &&
+    random() < Math.min(0.76, 0.58 + state.elapsed * 0.0024)
       ? 2
       : 1;
   for (const lane of blocked.slice(0, count)) {
@@ -159,7 +212,19 @@ export function spawnWave(state: RunState, random: () => number) {
           : roll < 0.84
             ? 'pothole'
             : 'barrier';
-    state.objects.push({ id: state.nextId++, kind, lane, y: -80 });
+    const reverseSpeed =
+      kind === 'car'
+        ? 85 + random() * 35
+        : kind === 'bus'
+          ? 40 + random() * 25
+          : 0;
+    state.objects.push({
+      id: state.nextId++,
+      kind,
+      lane,
+      y: -80,
+      reverseSpeed,
+    });
   }
   if (state.powerupIn <= 0) {
     state.objects.push({
@@ -170,14 +235,15 @@ export function spawnWave(state: RunState, random: () => number) {
     });
     state.nextPowerup =
       state.nextPowerup === 'jhalmuri' ? 'shield' : 'jhalmuri';
-    state.powerupIn = 9;
-  } else if (random() < 0.65)
+    state.powerupIn = 15 + random() * 4;
+  } else if (random() < 0.55)
     state.objects.push({
       id: state.nextId++,
       kind: 'cha',
       lane: state.safeLane,
       y: -80,
     });
+  return true;
 }
 
 export function stepRun(
@@ -206,8 +272,9 @@ export function stepRun(
   if (Math.abs(target - state.playerX) < 0.5) state.playerX = target;
   state.spawnIn -= delta;
   if (state.spawnIn <= 0 && state.crossingIn > 0 && !state.crossing) {
-    spawnWave(state, random);
-    state.spawnIn += Math.max(1.1, 1.5 - state.elapsed * 0.002);
+    state.spawnIn = spawnWave(state, random)
+      ? waveInterval(state.elapsed)
+      : 0.08;
   }
   if (
     state.crossingIn <= 0 &&
@@ -248,7 +315,7 @@ export function stepRun(
   }
   for (const object of state.objects) {
     if (state.mode !== 'running') break;
-    object.y += advance;
+    object.y += approachSpeed(state.speed, object) * delta;
     const box = HITBOXES[object.kind];
     const overlapX =
       Math.abs(WORLD.lanes[object.lane] - state.playerX) < (box.width + 29) / 2;

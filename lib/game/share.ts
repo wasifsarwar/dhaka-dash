@@ -5,7 +5,7 @@ export const GAME_URL = 'https://wasifsarwar.github.io/dhaka-dash/';
 export function challengeText(
   run: Pick<RunSnapshot, 'score' | 'distance' | 'cha'>,
 ) {
-  return `I scored ${Math.floor(run.score).toLocaleString('en-US')} in Dhaka Dash! ${Math.floor(run.distance)}m, ${run.cha} cha. Beat that, mama! ${GAME_URL}`;
+  return `I scored ${Math.floor(run.score).toLocaleString('en-US')} in Dhaka Dash (Medium)! ${Math.floor(run.distance)}m, ${run.cha} cha. Beat that, mama! ${GAME_URL}`;
 }
 
 export async function scoreCard(run: RunSnapshot): Promise<Blob> {
@@ -24,7 +24,7 @@ export async function scoreCard(run: RunSnapshot): Promise<Blob> {
   ctx.font = 'bold 42px Arial';
   ctx.fillText('DHAKA DASH', 72, 110);
   ctx.font = '20px monospace';
-  ctx.fillText('ONE CNG. THREE LANES. ENDLESS CHAOS.', 72, 151);
+  ctx.fillText('MEDIUM DIFFICULTY. DHAKA TRAFFIC.', 72, 151);
   ctx.fillStyle = '#efcf67';
   let size = 132;
   const score = Math.floor(run.score).toLocaleString('en-US');

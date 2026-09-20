@@ -21,6 +21,7 @@ import {
 import { Button } from '@/components/ui/button';
 import {
   createRun,
+  POWERUPS,
   snapshot,
   type ObjectKind,
   type RunSnapshot,
@@ -197,9 +198,9 @@ export default function DhakaDash() {
   };
   const playing = run.mode === 'running';
   const difficulty =
-    run.elapsed < 45
+    run.elapsed < 15
       ? 'MORNING CRAWL'
-      : run.elapsed < 120
+      : run.elapsed < 50
         ? 'RUSH HOUR'
         : 'FULL DHAKA';
 
@@ -211,7 +212,7 @@ export default function DhakaDash() {
           <i lang="bn">ঢাকা</i>
         </a>
         <span className="edition">
-          <span className="status-dot" /> CITY EDITION · V1.3.0
+          <span className="status-dot" /> MEDIUM · V1.4.0
         </span>
       </header>
       <div className="game-layout">
@@ -233,7 +234,9 @@ export default function DhakaDash() {
           <div className="personal-best">
             <Trophy size={20} strokeWidth={1.6} />
             <div>
-              <span>YOUR PERSONAL BEST</span>
+              <span title="Includes scores from earlier, easier versions">
+                YOUR ALL-TIME BEST
+              </span>
               <strong>
                 {digits(best.score)}
                 <small> PTS</small>
@@ -264,7 +267,7 @@ export default function DhakaDash() {
 
         <section className="arcade-cabinet" aria-label="Dhaka Dash arcade game">
           <div className="cabinet-top">
-            <span>ঢাকা মেট্রো · CITY RUN</span>
+            <span>ঢাকা মেট্রো · MEDIUM</span>
             <span>BEST {digits(best.score)}</span>
           </div>
           <div
@@ -526,8 +529,9 @@ export default function DhakaDash() {
             <span>PURAN DHAKA</span>
           </div>
           <p className="quick-guide">
-            Steer with ← → or A / D. On mobile, swipe or tap. Grab cha, watch
-            for crossings, and keep your meter running.
+            Medium difficulty. Traffic reverses toward you—watch the white
+            reverse lights. Steer with ← → or A / D; on mobile, swipe or tap.
+            Leave room for crossings.
           </p>
           <details className="survival-details">
             <summary>
@@ -564,8 +568,8 @@ export default function DhakaDash() {
               <div>
                 <strong>Jhalmuri Rush · J</strong>
                 <p>
-                  Grab the orange J for 4 seconds of extra speed and crash
-                  protection. More distance, more points.
+                  Grab the orange J for {POWERUPS.boostSeconds} seconds of extra
+                  speed and crash protection. More distance, more points.
                 </p>
               </div>
             </div>
@@ -576,8 +580,8 @@ export default function DhakaDash() {
               <div>
                 <strong>Rickshaw Shield · R</strong>
                 <p>
-                  Grab the mint R for 6 seconds of immunity. Pickups activate
-                  automatically; watch the countdown.
+                  Grab the mint R for {POWERUPS.shieldSeconds} seconds of
+                  immunity. Pickups activate automatically; watch the countdown.
                 </p>
               </div>
             </div>
