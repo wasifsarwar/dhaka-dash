@@ -30,7 +30,9 @@ A flight-built arcade love letter to Dhaka. Steer a green CNG, collect cha, dodg
 
 ## Develop
 
-Node.js 22.13+ and npm are required; CI uses Node 24.
+Use Node.js 22.19 or later with npm. CI runs on Node 24.
+
+Keep React, React DOM and react-server-dom-webpack on the same release when updating them. Satori pins fflate 0.7.3, so the npm override selects 0.8.4 for Satori only. Remove it when Satori uses a patched version and a clean install passes npm audit and both builds.
 
 ```sh
 npm ci
@@ -40,6 +42,7 @@ npm run dev
 Open the URL printed by the server (normally http://localhost:3000). The original Vinext development/server build is retained. GitHub Pages uses a separate static Vite entry that renders the same React/Phaser game:
 
 ```sh
+npm audit
 npm run typecheck
 npm run lint
 npm test
